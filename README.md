@@ -67,7 +67,7 @@ Note: The `--model` flag is deprecated because model selection is managed inside
 Environment variables:
 
 - `ANTIGRAVITY_CLI_BRIDGE_BIN`: Antigravity binary path, default `agy` (falls back to `GEMINI_CLI_BRIDGE_GEMINI_BIN` if defined)
-- `ANTIGRAVITY_CLI_BRIDGE_TIMEOUT_MS`: default timeout, default `120000` (falls back to `GEMINI_CLI_BRIDGE_TIMEOUT_MS` if defined)
+- `ANTIGRAVITY_CLI_BRIDGE_TIMEOUT_MS`: default timeout, default `300000` (falls back to `GEMINI_CLI_BRIDGE_TIMEOUT_MS` if defined)
 
 ## Agent Skill
 
@@ -90,7 +90,7 @@ For Pi, place or symlink the skill under a Pi skills directory. For OpenCode or 
 The bridge runs:
 
 ```bash
-agy --prompt "..." --dangerously-skip-permissions --print-timeout "120s"
+agy --prompt "..." --dangerously-skip-permissions --print-timeout "300s"
 ```
 
 This allows the Antigravity CLI to run prompts in non-interactive print mode while auto-approving tool actions. Do not pass secrets or private images unless you are comfortable sending that content through the CLI.

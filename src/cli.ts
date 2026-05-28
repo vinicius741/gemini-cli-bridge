@@ -157,7 +157,7 @@ Usage:
 
 Options:
   --model <name>          Deprecated. (Model selection is managed via agy settings/TUI)
-  --timeout-ms <ms>       Timeout for the Antigravity CLI process (default: 120000)
+  --timeout-ms <ms>       Timeout for the Antigravity CLI process (default: 300000)
   --instruction <text>    Override the default agent instruction
   --json                  Print structured JSON (default)
   --text                  Print only the response text

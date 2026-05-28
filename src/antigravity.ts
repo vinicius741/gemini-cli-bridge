@@ -95,7 +95,7 @@ export function buildPrompt({ command, input, question, instruction }: BuildProm
 export function runAntigravity({
   prompt,
   agyBin = process.env.ANTIGRAVITY_CLI_BRIDGE_BIN || process.env.GEMINI_CLI_BRIDGE_GEMINI_BIN || "agy",
-  timeoutMs = Number(process.env.ANTIGRAVITY_CLI_BRIDGE_TIMEOUT_MS || process.env.GEMINI_CLI_BRIDGE_TIMEOUT_MS || 120_000),
+  timeoutMs = Number(process.env.ANTIGRAVITY_CLI_BRIDGE_TIMEOUT_MS || process.env.GEMINI_CLI_BRIDGE_TIMEOUT_MS || 300_000),
   cwd = process.cwd(),
   extraArgs = [],
 }: RunAntigravityOptions): Promise<AntigravityResult> {
