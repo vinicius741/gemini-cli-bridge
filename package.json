@@ -1,17 +1,19 @@
 {
-  "name": "gemini-cli-bridge",
+  "name": "antigravity-cli-bridge",
   "version": "0.1.0",
-  "description": "Agent-friendly CLI bridge for Gemini CLI web search, web fetch, and image analysis.",
+  "description": "Agent-friendly CLI bridge for Antigravity CLI web search, web fetch, and image analysis.",
   "type": "module",
   "bin": {
-    "gemini-cli-bridge": "./dist/bin/gemini-cli-bridge.js",
-    "gcb": "./dist/bin/gemini-cli-bridge.js"
+    "antigravity-cli-bridge": "./dist/bin/antigravity-cli-bridge.js",
+    "acb": "./dist/bin/antigravity-cli-bridge.js",
+    "gemini-cli-bridge": "./dist/bin/antigravity-cli-bridge.js",
+    "gcb": "./dist/bin/antigravity-cli-bridge.js"
   },
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
-    "build": "tsc",
-    "start": "node dist/bin/gemini-cli-bridge.js",
+    "build": "tsc && chmod +x dist/bin/antigravity-cli-bridge.js",
+    "start": "node dist/bin/antigravity-cli-bridge.js",
     "prestart": "npm run build",
     "prepublishOnly": "npm run build"
   },

@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { dirname, resolve, basename } from "node:path";
 import { existsSync } from "node:fs";
-import { assertReadableFile, buildPrompt, normalizeResult, runGemini } from "./gemini.js";
+import { assertReadableFile, buildPrompt, normalizeResult, runAntigravity } from "./antigravity.js";
 
 const VERSION = "0.1.0";
 
@@ -18,6 +18,14 @@ export interface ParsedArgs {
 }
 
 export async function main(argv: string[]): Promise<void> {
+  // Deprecation warning for legacy command invocation
+  const binName = process.argv[1] ? basename(process.argv[1]) : "";
+  if (binName.includes("gemini-cli-bridge") || binName.includes("gcb")) {
+    console.warn(
+      "Notice: 'gemini-cli-bridge' and 'gcb' are deprecated aliases. Please use 'antigravity-cli-bridge' or 'acb'."
+    );
+  }
+
   const parsed = parseArgs(argv);
 
   if (parsed.help) {
@@ -52,6 +60,13 @@ export async function main(argv: string[]): Promise<void> {
     await assertReadableFile(input);
   }
 
+  if (parsed.model) {
+    console.warn(
+      `Warning: Antigravity CLI ('agy') does not support setting the model via command-line flags. ` +
+      `Please configure the model interactively using the TUI '/model <name>' command or within the settings file.`
+    );
+  }
+
   const prompt = buildPrompt({
     command: parsed.command as "search" | "fetch" | "analyze" | "ask",
     input,
@@ -59,9 +74,8 @@ export async function main(argv: string[]): Promise<void> {
     instruction: parsed.instruction,
   });
 
-  const geminiResult = await runGemini({
+  const agyResult = await runAntigravity({
     prompt,
-    model: parsed.model,
     timeoutMs: parsed.timeoutMs,
   });
 
@@ -69,7 +83,7 @@ export async function main(argv: string[]): Promise<void> {
     command: parsed.command,
     input,
     prompt,
-    geminiResult,
+    agyResult,
   });
 
   if (parsed.format === "text") {
@@ -130,35 +144,34 @@ function readValue(argv: string[], index: number, flag: string): string {
 }
 
 function helpText(): string {
-  return `gemini-cli-bridge v${VERSION}
+  return `antigravity-cli-bridge v${VERSION}
 
-Agent-friendly wrapper around Gemini CLI headless mode.
+Agent-friendly wrapper around Antigravity CLI (agy) print mode.
 
 Usage:
-  gemini-cli-bridge search "latest OpenCode websearch docs"
-  gemini-cli-bridge fetch "https://example.com/docs"
-  gemini-cli-bridge analyze ./image.png "extract visible text"
-  gemini-cli-bridge ask "Use Gemini tools to answer this"
-  gemini-cli-bridge skill-path
+  antigravity-cli-bridge search "latest OpenCode websearch docs"
+  antigravity-cli-bridge fetch "https://example.com/docs"
+  antigravity-cli-bridge analyze ./image.png "extract visible text"
+  antigravity-cli-bridge ask "Use Gemini tools to answer this"
+  antigravity-cli-bridge skill-path
 
 Options:
-  --model <name>          Gemini model to use (default: gemini-3.1-pro-preview)
-  --timeout-ms <ms>       Timeout for the Gemini CLI process (default: 120000)
+  --model <name>          Deprecated. (Model selection is managed via agy settings/TUI)
+  --timeout-ms <ms>       Timeout for the Antigravity CLI process (default: 120000)
   --instruction <text>    Override the default agent instruction
   --json                  Print structured JSON (default)
-  --text                  Print only the Gemini response text
+  --text                  Print only the response text
   -h, --help              Show help
   -v, --version           Show version
 
 Environment:
-  GEMINI_CLI_BRIDGE_GEMINI_BIN       Gemini binary path (default: gemini)
-  GEMINI_CLI_BRIDGE_MODEL            Default model override
-  GEMINI_CLI_BRIDGE_TIMEOUT_MS       Default timeout override`;
+  ANTIGRAVITY_CLI_BRIDGE_BIN         Antigravity binary path (default: agy)
+  ANTIGRAVITY_CLI_BRIDGE_TIMEOUT_MS  Default timeout override`;
 }
 
 function skillPath(): string {
   const here = dirname(fileURLToPath(import.meta.url));
-  const fromHere = resolve(here, "../skills/gemini-cli-bridge/SKILL.md");
+  const fromHere = resolve(here, "../skills/antigravity-cli-bridge/SKILL.md");
   if (existsSync(fromHere)) return fromHere;
-  return resolve(here, "../../skills/gemini-cli-bridge/SKILL.md");
+  return resolve(here, "../../skills/antigravity-cli-bridge/SKILL.md");
 }

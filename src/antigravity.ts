@@ -2,8 +2,6 @@ import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
 import { constants } from "node:fs";
 
-export const DEFAULT_MODEL = "gemini-3.1-pro-preview";
-
 export interface BuildPromptOptions {
   command: "search" | "fetch" | "analyze" | "ask";
   input: string;
@@ -11,16 +9,15 @@ export interface BuildPromptOptions {
   instruction?: string | null;
 }
 
-export interface RunGeminiOptions {
+export interface RunAntigravityOptions {
   prompt: string;
-  geminiBin?: string;
-  model?: string;
+  agyBin?: string;
   timeoutMs?: number;
   cwd?: string;
   extraArgs?: string[];
 }
 
-export interface GeminiResult {
+export interface AntigravityResult {
   response?: string;
   error?: string;
   stats?: {
@@ -45,7 +42,7 @@ export interface NormalizedResult {
     toolsUsed: string[];
     prompt: string;
   };
-  raw: GeminiResult;
+  raw: AntigravityResult;
 }
 
 export async function assertReadableFile(path: string): Promise<void> {
@@ -95,31 +92,29 @@ export function buildPrompt({ command, input, question, instruction }: BuildProm
   throw new Error(`Unsupported command: ${command}`);
 }
 
-export function runGemini({
+export function runAntigravity({
   prompt,
-  geminiBin = process.env.GEMINI_CLI_BRIDGE_GEMINI_BIN || "gemini",
-  model = process.env.GEMINI_CLI_BRIDGE_MODEL || DEFAULT_MODEL,
-  timeoutMs = Number(process.env.GEMINI_CLI_BRIDGE_TIMEOUT_MS || 120_000),
+  agyBin = process.env.ANTIGRAVITY_CLI_BRIDGE_BIN || process.env.GEMINI_CLI_BRIDGE_GEMINI_BIN || "agy",
+  timeoutMs = Number(process.env.ANTIGRAVITY_CLI_BRIDGE_TIMEOUT_MS || process.env.GEMINI_CLI_BRIDGE_TIMEOUT_MS || 120_000),
   cwd = process.cwd(),
   extraArgs = [],
-}: RunGeminiOptions): Promise<GeminiResult> {
+}: RunAntigravityOptions): Promise<AntigravityResult> {
   if (!prompt) throw new Error("Missing prompt.");
 
   const args = [
     "--prompt",
     prompt,
-    "--output-format",
-    "json",
-    "--model",
-    model,
-    "--approval-mode",
-    "yolo",
-    "--skip-trust",
-    ...extraArgs,
+    "--dangerously-skip-permissions",
   ];
 
+  if (timeoutMs) {
+    args.push("--print-timeout", `${Math.round(timeoutMs / 1000)}s`);
+  }
+
+  args.push(...extraArgs);
+
   return new Promise((resolve, reject) => {
-    const child = spawn(geminiBin, args, {
+    const child = spawn(agyBin, args, {
       cwd,
       stdio: ["ignore", "pipe", "pipe"],
       env: process.env,
@@ -132,7 +127,7 @@ export function runGemini({
     const timer = setTimeout(() => {
       settled = true;
       child.kill("SIGTERM");
-      reject(new Error(`Gemini CLI timed out after ${timeoutMs}ms.`));
+      reject(new Error(`Antigravity CLI timed out after ${timeoutMs}ms.`));
     }, timeoutMs);
 
     child.stdout.setEncoding("utf8");
@@ -157,31 +152,31 @@ export function runGemini({
       clearTimeout(timer);
 
       if (code !== 0) {
-        reject(new Error(`Gemini CLI failed with code ${code ?? signal}: ${stderr || stdout}`.trim()));
+        reject(new Error(`Antigravity CLI failed with code ${code ?? signal}: ${stderr || stdout}`.trim()));
         return;
       }
 
-      resolve(parseGeminiOutput(stdout, stderr));
+      resolve(parseAgyOutput(stdout, stderr));
     });
   });
 }
 
-export function parseGeminiOutput(stdout: string, stderr = ""): GeminiResult {
+export function parseAgyOutput(stdout: string, stderr = ""): AntigravityResult {
   const trimmed = stdout.trim();
   if (!trimmed) {
-    throw new Error(`Gemini CLI returned no output.${stderr ? ` stderr: ${stderr}` : ""}`);
+    throw new Error(`Antigravity CLI returned no output.${stderr ? ` stderr: ${stderr}` : ""}`);
   }
 
   try {
     const parsed = JSON.parse(trimmed);
-    if (parsed && typeof parsed === "object") return parsed as GeminiResult;
+    if (parsed && typeof parsed === "object") return parsed as AntigravityResult;
   } catch {
     try {
       const jsonStart = trimmed.indexOf("{");
       const jsonEnd = trimmed.lastIndexOf("}");
       if (jsonStart !== -1 && jsonEnd > jsonStart) {
         const parsed = JSON.parse(trimmed.slice(jsonStart, jsonEnd + 1));
-        if (parsed && typeof parsed === "object") return parsed as GeminiResult;
+        if (parsed && typeof parsed === "object") return parsed as AntigravityResult;
       }
     } catch {
       // fall through to text fallback
@@ -195,28 +190,28 @@ export function normalizeResult({
   command,
   input,
   prompt,
-  geminiResult,
+  agyResult,
 }: {
   command: string;
   input: string;
   prompt: string;
-  geminiResult: GeminiResult;
+  agyResult: AntigravityResult;
 }): NormalizedResult {
-  const stats = geminiResult.stats || {};
+  const stats = agyResult.stats || {};
   const tools = stats.tools || {};
 
   return {
-    ok: !geminiResult.error,
+    ok: !agyResult.error,
     command,
     input,
-    response: geminiResult.response || "",
-    error: geminiResult.error || null,
+    response: agyResult.response || "",
+    error: agyResult.error || null,
     metadata: {
       modelNames: stats.models ? Object.keys(stats.models) : [],
       toolCalls: tools.totalCalls || 0,
       toolsUsed: tools.byName ? Object.keys(tools.byName) : [],
       prompt,
     },
-    raw: geminiResult,
+    raw: agyResult,
   };
 }

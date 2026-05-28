@@ -1,27 +1,27 @@
 import { expect, test } from "bun:test";
-import { buildPrompt, normalizeResult, parseGeminiOutput } from "../src/gemini.js";
+import { buildPrompt, normalizeResult, parseAgyOutput } from "../src/antigravity.js";
 import { parseArgs } from "../src/cli.js";
 
 test("buildPrompt creates a web-search prompt", () => {
-  const prompt = buildPrompt({ command: "search", input: "Gemini CLI docs" });
+  const prompt = buildPrompt({ command: "search", input: "Antigravity CLI docs" });
   expect(prompt).toMatch(/Use Google web search/);
-  expect(prompt).toMatch(/Query: Gemini CLI docs/);
+  expect(prompt).toMatch(/Query: Antigravity CLI docs/);
 });
 
-test("buildPrompt references image files with Gemini file syntax", () => {
+test("buildPrompt references image files with Antigravity file syntax", () => {
   const prompt = buildPrompt({ command: "analyze", input: "/tmp/photo.png", question: "What text is visible?" });
   expect(prompt).toMatch(/Image file: @\/tmp\/photo\.png/);
   expect(prompt).toMatch(/Question: What text is visible\?/);
 });
 
-test("parseGeminiOutput handles clean JSON", () => {
-  const parsed = parseGeminiOutput('{"response":"ok","stats":{"tools":{"totalCalls":1}}}');
+test("parseAgyOutput handles clean JSON", () => {
+  const parsed = parseAgyOutput('{"response":"ok","stats":{"tools":{"totalCalls":1}}}');
   expect(parsed.response).toBe("ok");
   expect(parsed.stats!.tools!.totalCalls).toBe(1);
 });
 
-test("parseGeminiOutput handles plain text fallback", () => {
-  const parsed = parseGeminiOutput("plain answer");
+test("parseAgyOutput handles plain text fallback", () => {
+  const parsed = parseAgyOutput("plain answer");
   expect(parsed).toEqual({ response: "plain answer" });
 });
 
@@ -30,10 +30,10 @@ test("normalizeResult creates agent-friendly JSON", () => {
     command: "search",
     input: "x",
     prompt: "p",
-    geminiResult: {
+    agyResult: {
       response: "answer",
       stats: {
-        models: { "gemini-3.1-pro-preview": {} },
+        models: { "gemini-3.5-pro": {} },
         tools: { totalCalls: 1, byName: { google_web_search: {} } },
       },
     },
@@ -41,7 +41,7 @@ test("normalizeResult creates agent-friendly JSON", () => {
 
   expect(result.ok).toBe(true);
   expect(result.response).toBe("answer");
-  expect(result.metadata.modelNames).toEqual(["gemini-3.1-pro-preview"]);
+  expect(result.metadata.modelNames).toEqual(["gemini-3.5-pro"]);
   expect(result.metadata.toolsUsed).toEqual(["google_web_search"]);
 });
 
